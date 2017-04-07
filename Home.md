@@ -70,3 +70,105 @@ $timeout.verifyNoPendingTasks();
     
 //test expected result as a synchronous function 
 ```
+
+* Unit Test $http
+
+When writing a unit tests most of the time the the backend services should be mock to perform a valid unit test. For this purpose is ngMock’s $httpBackend.
+There multiple scenarios when a front end application interacts with backend services
+1. Sending a data object
+
+In this case the data should match data being sent in the code under test. Here is an example
+```javascript
+it('should post data object', inject(function($http) {
+    
+    var $scope = {};
+
+    /* Code Under Test */
+    $http.post('http://host/auth', { 
+        username: 'hardcoded_user',
+        password: 'hardcoded_password'
+      })
+      .success(function(data, status, headers, config) {
+        $scope.user = data;
+      });
+    /* End Code */
+
+
+    $httpBackend
+      .when('POST', 'http://host/auth', { 
+        username: 'hardcoded_user',
+        password: 'hardcoded_password' 
+      })
+      .respond({ 
+        username: 'hardcoded_user'
+      });
+
+
+    $httpBackend.flush();
+
+    expect($scope.user).toEqual({ username: 'hardcoded_user' });
+
+  }));
+```
+2. Add header to the request
+
+Here is an example how we can add header when perform some request:
+```javascript
+it('should use Object', inject(function($http) {
+  
+  var $scope = {};
+
+  /* code under test */
+  $http.get('http://host/endpoint', {
+    headers: { 'authToken': 'AUTH_TOKEN' }
+  })
+  .success(function(data, status, headers, config) {
+    $scope.data= data;
+  });
+  /* end */
+
+  $httpBackend
+    .when('GET', 'http://host/endpoint', undefined, {
+      authToken: "AUTH_TOKEN", 
+      Accept: "application/json, text/plain, */*"
+    })
+    .respond(200, { data: 'value' });
+
+  $httpBackend.flush();
+
+  expect($scope.data).toEqual({ data: 'value' });
+
+}));
+```
+3. Using response function
+
+Multiple time there is a necessary to interact with the response object. Here is an example
+```javascript
+it('should use respond with params', inject(function($http) {
+  
+  var $scope = {};
+
+  /* code under test */
+  $http
+    .get('http://host/endpoint')
+    .success(function(data, status, headers, config, statusText) {
+      // demonstrates how the values set in respond are used
+      if (status === 200) {
+        $scope.data= data;
+        $scope.tokenValue = headers('token');
+      }
+    });
+  /* end */
+
+  $httpBackend
+    .when('GET', 'http://host/endpoint')
+    .respond(200, { data: 'value' }, { token: 'token value' }, 'OK');
+
+  $httpBackend.flush();
+
+  expect($scope.data).toEqual({ data: 'value' });
+  expect($scope.tokenValue).toEqual('token value');
+
+}));
+```
+
